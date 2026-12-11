@@ -3165,7 +3165,7 @@ export async function createCampaignForMode(
     openingResolutionMode?: "await" | "background" | undefined;
     reason?: "create" | "restart";
   },
-): Promise<CampaignSummary> {
+): Promise<CampaignSummary & { firstPlayTour: boolean }> {
   const sessionId = `ai-dnd-${randomUUID()}`;
   const eldermereStart = isEldermerePreset(input.campaignGenrePresetId)
     ? (input.eldermereStart ?? randomEldermereCampaignStart())
@@ -3261,7 +3261,9 @@ export async function createCampaignForMode(
       ],
     );
     const playerRow = requireRow(player.rows[0], "Failed to create player.");
-    await markOnboardingComplete(client, input.userId);
+    const completedOnboarding = await markOnboardingComplete(client, input.userId);
+    const firstPlayTour =
+      completedOnboarding && input.mode === "single_player" && input.reason !== "restart";
     const mechanicsState = mechanicsStateWithActor({
       playerId: playerRow.id,
       characterName: playerRow.character_name,
@@ -3336,6 +3338,7 @@ export async function createCampaignForMode(
       mechanicsState,
       player: playerRow,
       turn: openingTurn,
+      firstPlayTour,
       summary: mapCampaignSummaryRow({
         ...campaign,
         metadata: { ...genreMetadata, mechanicsState },
@@ -3348,7 +3351,7 @@ export async function createCampaignForMode(
   });
 
   if (input.mode !== "single_player" || !input.runtime || !createdState.turn) {
-    return createdState.summary;
+    return { ...createdState.summary, firstPlayTour: createdState.firstPlayTour };
   }
 
   const runtime = input.runtime;
@@ -3493,11 +3496,12 @@ export async function createCampaignForMode(
       });
     });
 
-    return createdState.summary;
+    return { ...createdState.summary, firstPlayTour: createdState.firstPlayTour };
   }
 
   try {
-    return await resolveOpening();
+    const summary = await resolveOpening();
+    return { ...summary, firstPlayTour: createdState.firstPlayTour };
   } catch (error) {
     await markTurnFailed(db, openingTurn.id, error);
     throw error;
@@ -4678,15 +4682,17 @@ export async function joinCampaignByInvite(
 async function markOnboardingComplete(
   db: Queryable,
   userId: string,
-): Promise<void> {
-  await db.query(
+): Promise<boolean> {
+  const result = await db.query(
     `
       update users
-      set onboarding_completed_at = coalesce(onboarding_completed_at, now())
-      where id = $1
+      set onboarding_completed_at = now()
+      where id = $1 and onboarding_completed_at is null
+      returning id
     `,
     [userId],
   );
+  return result.rows.length > 0;
 }
 
 function isUuid(value: string) {

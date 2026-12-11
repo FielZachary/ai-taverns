@@ -50,6 +50,9 @@ import { EldermereMapModal } from "./EldermereMapModal";
 import { CustomizePromptOverlay } from "./CustomizePromptOverlay";
 import { DeveloperChatOverlay } from "./DeveloperChatOverlay";
 import { MessageLog } from "./MessageLog";
+import { ScreenTour } from "@/components/tours/ScreenTour";
+import { playScreenTour } from "@/components/tours/play-screen-tour";
+import { takeFirstPlayTour } from "@/components/tours/first-play-entry";
 import {
   emptyPlayerProfile,
   type PlayerProfile
@@ -460,6 +463,19 @@ export function GameShell({
     useState(false);
   const [combatCheatSheetError, setCombatCheatSheetError] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const tourTargetRoot = useRef<HTMLElement>(null);
+  const [tourCampaignId, setTourCampaignId] = useState<string>();
+  const [tourStepIndex, setTourStepIndex] = useState<number>();
+  const tourStep = tourStepIndex === undefined ? undefined : playScreenTour[tourStepIndex];
+  const isPlayTourOpen = Boolean(tourStep && activeCampaignId === tourCampaignId);
+  const isTourSidebarOpen = isPlayTourOpen && tourStep?.group === "adventures";
+  const isSidebarOpen = isMobileSidebarOpen || isTourSidebarOpen;
+
+  useEffect(() => {
+    if (routePath === "/play" && initialCampaignId && userId && takeFirstPlayTour(userId, initialCampaignId)) {
+      setTourCampaignId(initialCampaignId);
+    }
+  }, [initialCampaignId, routePath, userId]);
   const roomPollInFlightRef = useRef(false);
   const initialDebugCampaign = useMemo<CampaignSummary | null>(() => {
     if (!allowUnlistedInitialCampaign || !initialCampaignId) {
@@ -759,6 +775,63 @@ export function GameShell({
     : !isSinglePlayer && !hasAdventureBegun
       ? "You can only start once the adventure has begun"
     : undefined;
+
+  const dismissPlayTour = useCallback(() => {
+    setTourCampaignId(undefined);
+    setTourStepIndex(undefined);
+  }, []);
+
+  useEffect(() => {
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) dismissPlayTour();
+    }
+
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [dismissPlayTour]);
+
+  const activeTourCampaignId = activeCampaign?.id;
+  useEffect(() => {
+    if (!tourCampaignId || !activeTourCampaignId) return;
+
+    if (tourCampaignId !== activeTourCampaignId) {
+      dismissPlayTour();
+      return;
+    }
+
+    if (
+      tourStepIndex === undefined &&
+      isSinglePlayer &&
+      hasVisibleDmOpener &&
+      !isLoadingMessages &&
+      !isRoomResolving &&
+      !isSending &&
+      !playerInputLockMessage &&
+      !isCharacterSheetOpen &&
+      !isCustomizePromptOpen &&
+      !isDeveloperChatOpen &&
+      !isMessageMapOpen &&
+      !activeDiceReveal
+    ) {
+      setTourStepIndex(0);
+    }
+  }, [
+    activeDiceReveal,
+    activeTourCampaignId,
+    dismissPlayTour,
+    hasVisibleDmOpener,
+    isCharacterSheetOpen,
+    isCustomizePromptOpen,
+    isDeveloperChatOpen,
+    isLoadingMessages,
+    isMessageMapOpen,
+    isRoomResolving,
+    isSending,
+    isSinglePlayer,
+    playerInputLockMessage,
+    tourCampaignId,
+    tourStepIndex
+  ]);
 
   function analyticsBaseProperties(campaign: CampaignSummary | undefined = activeCampaign) {
     return {
@@ -2477,7 +2550,7 @@ export function GameShell({
   }
 
   return (
-    <main className="table-page">
+    <main className="table-page" ref={tourTargetRoot} data-tour-active={isPlayTourOpen || undefined}>
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
 
@@ -2487,12 +2560,12 @@ export function GameShell({
             className="mobile-sidebar-toggle"
             type="button"
             aria-label="Open adventures drawer"
-            aria-expanded={isMobileSidebarOpen}
+            aria-expanded={isSidebarOpen}
             onClick={() => setIsMobileSidebarOpen(true)}
           >
             <Menu size={20} />
           </button>
-          {isMobileSidebarOpen ? (
+          {isSidebarOpen ? (
             <button
               className="mobile-sidebar-backdrop"
               type="button"
@@ -2505,8 +2578,8 @@ export function GameShell({
             activeChatId={activeCampaignId}
             isLoading={isLoadingCampaigns}
             isCreatingChat={isCreatingChat}
-            isMobileDrawerOpen={isMobileSidebarOpen}
-            onCloseMobileDrawer={() => setIsMobileSidebarOpen(false)}
+            isMobileDrawerOpen={isSidebarOpen}
+            onCloseMobileDrawer={isTourSidebarOpen ? undefined : () => setIsMobileSidebarOpen(false)}
             onStartNewChat={handleStartNewChat}
             onDeleteChat={(campaignId) => void handleDeleteChat(campaignId)}
             onRenameChat={(campaignId) => void handleRenameChat(campaignId)}
@@ -2705,6 +2778,18 @@ export function GameShell({
 
         </div>
       </section>
+
+      {isPlayTourOpen && tourStep && tourStepIndex !== undefined ? (
+        <ScreenTour
+          speaker="Tavern Guide"
+          step={tourStep}
+          stepIndex={tourStepIndex}
+          stepCount={playScreenTour.length}
+          targetRoot={tourTargetRoot}
+          onNavigate={setTourStepIndex}
+          onClose={dismissPlayTour}
+        />
+      ) : null}
 
       {activeDiceReveal ? (
         <DiceRollReveal3D

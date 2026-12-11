@@ -9,6 +9,8 @@ import type { FormEvent } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CampaignSummary } from "@/lib/campaign-api";
+import { passFirstPlayTour } from "@/components/tours/first-play-entry";
+import type { ScreenTourStep } from "@/components/tours/ScreenTour";
 import type { GameMessage } from "@/lib/game-types";
 import type { RoomSnapshot } from "./game-shell-state";
 
@@ -23,6 +25,15 @@ vi.mock("@/lib/analytics", () => ({
   identifyAnalyticsUser: vi.fn(),
   trackAnalytics: vi.fn(),
   trackCampaignReturn: vi.fn()
+}));
+
+vi.mock("@/components/tours/ScreenTour", () => ({
+  ScreenTour: ({ step, onClose }: { step: ScreenTourStep; onClose: () => void }) => (
+    <section aria-label="First-play tour">
+      <h2>{step.title}</h2>
+      <button type="button" onClick={onClose}>Skip tour</button>
+    </section>
+  )
 }));
 
 vi.mock("./ChatHistorySidebar", () => ({
@@ -292,6 +303,7 @@ function responseJson(body: unknown, init?: ResponseInit) {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   localStorage.clear();
   localStorage.setItem("ai-dnd.playerId", "player-1");
   MockWebSocket.instances = [];
@@ -308,6 +320,26 @@ afterEach(() => {
 });
 
 describe("GameShell", () => {
+  it("opens the first-play tour only once, even when the player leaves midway", async () => {
+    const userId = "first-play-user";
+    passFirstPlayTour(userId, campaign.id);
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith("/api/room?")) return responseJson(roomSnapshot());
+      if (url === "/api/auth/claim-guest-state") return responseJson({});
+      throw new Error(`Unexpected fetch: ${url}`);
+    }));
+
+    const firstVisit = render(<GameShell initialCampaignId={campaign.id} userId={userId} />);
+    expect(await screen.findByRole("region", { name: "First-play tour" })).toBeInTheDocument();
+    expect(screen.getByText("The lantern guttered beside the sealed door.")).toBeInTheDocument();
+    firstVisit.unmount();
+
+    render(<GameShell initialCampaignId={campaign.id} userId={userId} />);
+    await screen.findByText("The lantern guttered beside the sealed door.");
+    expect(screen.queryByRole("region", { name: "First-play tour" })).not.toBeInTheDocument();
+  });
+
   it("tracks the initial scene once after the DM opening is rendered", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);

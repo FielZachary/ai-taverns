@@ -119,6 +119,7 @@ export function ChatHistorySidebar({
   return (
     <aside
       className={`chat-sidebar ${isMobileDrawerOpen ? "mobile-open" : ""}`}
+      data-tour-scroll
       aria-label="Adventures and player resources"
       aria-modal={isMobileDrawerOpen ? true : undefined}
       role={isMobileDrawerOpen ? "dialog" : undefined}
@@ -243,7 +244,7 @@ export function ChatHistorySidebar({
             </p>
           </div>
         ) : null}
-        <button className="player-resources-button" type="button" onClick={() => { onDeveloperChat?.(); onCloseMobileDrawer?.(); }}>
+        <button className="player-resources-button" data-tour-target="developer-chat" type="button" onClick={() => { onDeveloperChat?.(); onCloseMobileDrawer?.(); }}>
           <span>Chat w/ Developer</span>
           {developerUnreadCount ? <b className="developer-chat-badge" aria-label={`${developerUnreadCount} unread developer messages`}>{developerUnreadCount > 99 ? "99+" : developerUnreadCount}</b> : null}
           <i aria-hidden="true" className="player-resources-button-arrow" />
@@ -260,6 +261,7 @@ export function ChatHistorySidebar({
         <button
           className="player-resources-button"
           type="button"
+          data-tour-target="customize-prompt"
           onClick={() => {
             onCustomizePrompt?.();
             onCloseMobileDrawer?.();
@@ -271,6 +273,7 @@ export function ChatHistorySidebar({
         <button
           className="player-resources-button"
           type="button"
+          data-tour-target="player-resources"
           onClick={() => {
             onViewCharacterSheet();
             onCloseMobileDrawer?.();

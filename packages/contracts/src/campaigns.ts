@@ -46,7 +46,8 @@ export const CampaignCreateRequestSchema = z.object({
 });
 
 export const CampaignCreateResponseSchema = z.object({
-  campaign: CampaignSummarySchema
+  campaign: CampaignSummarySchema,
+  firstPlayTour: z.literal(true).optional()
 });
 
 export const CampaignReadParamsSchema = z.object({

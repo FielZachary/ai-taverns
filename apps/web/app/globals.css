@@ -7830,6 +7830,10 @@ h6 {
     transform: translateX(0);
   }
 
+  [data-tour-active] .chat-sidebar {
+    transition: none;
+  }
+
   .chat-sidebar-header {
     justify-content: space-between;
   }

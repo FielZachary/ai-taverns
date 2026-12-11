@@ -29,6 +29,7 @@ import {
   type SpellLevelLabel,
   type SpellRuleProfile
 } from "@/lib/spell-rules";
+import { passFirstPlayTour } from "@/components/tours/first-play-entry";
 import {
   createCampaign as createCampaignViaApi,
   generateCharacterPortrait,
@@ -4458,7 +4459,7 @@ export function NewAdventureForm({
       .catch(() => undefined);
   }, [userId]);
   const [createdCampaign, setCreatedCampaign] =
-    useState<CampaignSummary | null>(null);
+    useState<(CampaignSummary & { firstPlayTour?: true }) | null>(null);
   const [portraitPreviewDataUrl, setPortraitPreviewDataUrl] = useState("");
   const [characterArtGuidelines, setCharacterArtGuidelines] = useState("");
   const [characterArtStyle, setCharacterArtStyle] =
@@ -6135,6 +6136,9 @@ export function NewAdventureForm({
       }
 
       setCreatedCampaign(campaignWithPortrait);
+      if (campaign.firstPlayTour && userId) {
+        passFirstPlayTour(userId, campaign.id);
+      }
       window.location.assign(
         `/play?campaignId=${encodeURIComponent(campaignWithPortrait.id)}`
       );

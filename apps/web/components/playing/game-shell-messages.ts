@@ -18,7 +18,7 @@ type PlayerMessageAvatarSource = {
 };
 
 export const playerResourcesIntroText =
-  "All of your character and campaign information is found in the Player Resources on the bottom left, check it out if you need any help with your character.";
+  "Open Player Resources from the Adventures sidebar to find your character and campaign information.";
 
 function streamingMessageId(turnId: string) {
   return `dm-stream-${turnId}`;

@@ -802,6 +802,33 @@ test("POST /api/campaigns/:campaignId/restart/backstory rejects invalid restart 
   );
 });
 
+test("POST /api/campaigns gives only the first solo campaign the onboarding tour", async () => {
+  const cookie = await signIn("first-play-tour@example.com");
+  const createCampaign = () => app.inject({
+    method: "POST",
+    url: "/api/campaigns",
+    headers: { cookie },
+    payload: {
+      mode: "single_player",
+      campaignGenreKind: "preset",
+      campaignGenrePresetId: "classic_fantasy",
+      ownerClientId: "first-play-tour-client",
+      playerName: "Mira",
+      characterName: "Mira",
+      characterSheet: "Character Name: Mira\nClass: Rogue"
+    }
+  });
+
+  const first = await createCampaign();
+  assert.equal(first.statusCode, 201, first.body);
+  assert.equal(CampaignCreateResponseSchema.parse(first.json()).firstPlayTour, true);
+  assert.equal(first.json().campaign.firstPlayTour, undefined);
+
+  const second = await createCampaign();
+  assert.equal(second.statusCode, 201, second.body);
+  assert.equal(CampaignCreateResponseSchema.parse(second.json()).firstPlayTour, undefined);
+});
+
 test("POST /api/campaigns/:campaignId/restart creates a fresh singleplayer campaign", async () => {
   const cookie = await signIn("restart-success@example.com");
   resetProviderInputs();

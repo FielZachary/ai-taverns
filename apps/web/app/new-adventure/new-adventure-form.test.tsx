@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { takeFirstPlayTour } from "@/components/tours/first-play-entry";
 
 import {
   NewAdventureForm,
@@ -780,8 +781,15 @@ describe("NewAdventureForm", () => {
     ).toContain("/new-adventure/options/packs/dungeoneer-s-pack.webp");
   });
 
-  it("validates identity and creates the campaign from Continue", async () => {
-    render(<NewAdventureForm />);
+  it("validates identity and passes the first-play tour when creating the campaign", async () => {
+    const campaignId = "11111111-1111-4111-8111-111111111111";
+    const userId = "new-player";
+    createCampaignMock.mockResolvedValueOnce({
+      id: campaignId,
+      mode: "single_player",
+      firstPlayTour: true
+    });
+    render(<NewAdventureForm userId={userId} />);
 
     await advanceSingleplayerToIdentity();
 
@@ -881,6 +889,7 @@ describe("NewAdventureForm", () => {
         background: true
       })
     );
+    expect(takeFirstPlayTour(userId, campaignId)).toBe(true);
     expect(previewCharacterPortraitMock).not.toHaveBeenCalled();
     expect(uploadCharacterPortraitMock).not.toHaveBeenCalled();
   });

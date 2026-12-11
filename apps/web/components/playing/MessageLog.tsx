@@ -634,6 +634,7 @@ export function MessageLog({
         chatBackgroundEnabled ? "" : "chat-background-disabled"
       }`}
       aria-live="polite"
+      data-tour-target="story-log"
       ref={logRef}
     >
       {messages.map((message) => {

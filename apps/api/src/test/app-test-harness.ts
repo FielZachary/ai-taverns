@@ -446,6 +446,7 @@ class FakeDatabase {
       if (user && user.onboarding_completed_at === null) {
         user.onboarding_completed_at = new Date();
         user.updated_at = new Date();
+        return { rows: [{ id: user.id } as T] };
       }
 
       return { rows: [] as T[] };

@@ -98,7 +98,10 @@ export async function createCampaign(input: CampaignCreateRequest) {
     "The campaign could not be created."
   );
 
-  return data.campaign;
+  return {
+    ...data.campaign,
+    ...(data.firstPlayTour ? { firstPlayTour: data.firstPlayTour } : {})
+  };
 }
 
 export async function readCampaign(campaignId: string) {

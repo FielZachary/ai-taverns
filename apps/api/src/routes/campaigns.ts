@@ -978,7 +978,10 @@ export async function registerCampaignRoutes(
     });
 
     reply.status(201);
-    return CampaignCreateResponseSchema.parse({ campaign: responseCampaign });
+    return CampaignCreateResponseSchema.parse({
+      campaign: responseCampaign,
+      ...(campaign.firstPlayTour ? { firstPlayTour: true } : {})
+    });
   });
 
   fastify.post("/campaigns/:campaignId/restart", async (request, reply) => {

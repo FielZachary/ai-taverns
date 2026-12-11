@@ -241,6 +241,7 @@ export const PlayerInput = forwardRef<HTMLTextAreaElement, PlayerInputProps>(
           <div className="dice-roll-control" ref={diceRollControlRef}>
             <button
               className="dice-roll-button"
+              data-tour-target="dice"
               type="button"
               aria-label={
                 requiredRoll
@@ -328,7 +329,7 @@ export const PlayerInput = forwardRef<HTMLTextAreaElement, PlayerInputProps>(
             </div>
           ) : null}
         </div>
-        <div className="turn-form-input-wrap">
+        <div className="turn-form-input-wrap" data-tour-target="chatbox">
           <textarea
             ref={ref}
             value={draft}
