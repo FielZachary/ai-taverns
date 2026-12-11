@@ -73,7 +73,7 @@ describe("campaign API route", () => {
     const response = await GET();
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:4000/api/campaigns",
+      "http://127.0.0.1:4000/api/campaigns",
       {
         headers: undefined,
         cache: "no-store"

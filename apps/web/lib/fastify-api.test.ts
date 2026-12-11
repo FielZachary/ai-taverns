@@ -29,14 +29,14 @@ describe("fastify API helpers", () => {
     expect(getFastifyApiBaseUrl()).toBe("https://api.internal");
   });
 
-  it("falls back to the public API origin and then localhost", () => {
+  it("falls back to the public API origin and then the local IPv4 listener", () => {
     vi.stubEnv("NEXT_PUBLIC_FASTIFY_API_ORIGIN", "https://api.public/");
 
     expect(getFastifyApiBaseUrl()).toBe("https://api.public");
 
     vi.unstubAllEnvs();
 
-    expect(getFastifyApiBaseUrl()).toBe("http://localhost:4000");
+    expect(getFastifyApiBaseUrl()).toBe("http://127.0.0.1:4000");
   });
 
   it("uses the configured public app origin for redirects", () => {

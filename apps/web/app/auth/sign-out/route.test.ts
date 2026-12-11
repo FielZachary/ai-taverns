@@ -55,7 +55,7 @@ describe("sign-out route", () => {
     const response = await POST(new Request("https://app.example/play"));
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:4000/api/auth/sign-out",
+      "http://127.0.0.1:4000/api/auth/sign-out",
       {
         method: "POST",
         headers: undefined,

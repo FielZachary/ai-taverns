@@ -60,7 +60,7 @@ describe("getOptionalUser", () => {
     );
 
     await expect(getOptionalUser()).resolves.toBeNull();
-    expect(fetchMock).toHaveBeenCalledWith("http://localhost:4000/api/auth/me", {
+    expect(fetchMock).toHaveBeenCalledWith("http://127.0.0.1:4000/api/auth/me", {
       headers: undefined,
       cache: "no-store"
     });
