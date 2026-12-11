@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import styles from "./ScreenTour.module.css";
 
 export type ScreenTourStep = {
@@ -56,21 +56,43 @@ function TypewriterText({
   characters: string[];
   offset?: number;
 }) {
+  const [visibleCount, setVisibleCount] = useState(0);
+
+  useLayoutEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const start = performance.now();
+    let frame = 0;
+
+    function reveal(now: number) {
+      const elapsedLetters = Math.floor((now - start - 70) / 16) + 1;
+      const count = Math.max(0, Math.min(characters.length, elapsedLetters - offset));
+      setVisibleCount(count);
+      if (count < characters.length) frame = requestAnimationFrame(reveal);
+    }
+
+    function finishWithReducedMotion() {
+      if (motion.matches) {
+        cancelAnimationFrame(frame);
+        setVisibleCount(characters.length);
+      }
+    }
+
+    if (motion.matches) finishWithReducedMotion();
+    else reveal(performance.now());
+    motion.addEventListener("change", finishWithReducedMotion);
+    return () => {
+      cancelAnimationFrame(frame);
+      motion.removeEventListener("change", finishWithReducedMotion);
+    };
+  }, [characters, offset]);
+
   return (
-    <>
-      <span className={styles.readerText}>{text}</span>
-      <span aria-hidden="true">
-        {characters.map((character, index) => (
-          <span
-            key={index}
-            className={styles.letter}
-            style={{ animationDelay: `${70 + (offset + index) * 16}ms` }}
-          >
-            {character}
-          </span>
-        ))}
+    <span className={styles.typewriter}>
+      <span className={styles.fullText}>{text}</span>
+      <span className={styles.typedText} aria-hidden="true">
+        {visibleCount === characters.length ? text : characters.slice(0, visibleCount).join("")}
       </span>
-    </>
+    </span>
   );
 }
 
@@ -97,7 +119,8 @@ export function ScreenTour({
     current: step.sprite
   });
   const spriteLayers = [...new Set([sprites.previous, sprites.current, step.sprite])];
-  const dialogueCharacters = tourCharacters(step.text);
+  const dialogueCharacters = useMemo(() => tourCharacters(step.text), [step.text]);
+  const exampleCharacters = useMemo(() => step.examples?.map(tourCharacters) ?? [], [step.examples]);
   let nextTextOffset = dialogueCharacters.length;
 
   useLayoutEffect(() => {
@@ -297,8 +320,8 @@ export function ScreenTour({
             </p>
             {step.examples?.length ? (
               <ul className={styles.examples} key={`examples-${stepIndex}`}>
-                {step.examples.map((example) => {
-                  const characters = tourCharacters(example);
+                {step.examples.map((example, index) => {
+                  const characters = exampleCharacters[index];
                   const offset = nextTextOffset;
                   nextTextOffset += characters.length;
                   return (
