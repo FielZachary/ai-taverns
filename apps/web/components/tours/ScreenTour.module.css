@@ -139,22 +139,27 @@
 }
 
 .stepTitle,
-.dialogue,
-.examples li,
 .actionLabel {
   animation: copyIn 250ms var(--tour-ease) both;
 }
 
-.dialogue {
-  animation-delay: 35ms;
+.readerText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  user-select: none;
 }
 
-.examples li {
-  animation-delay: 65ms;
+.letter {
+  animation: revealLetter 1ms step-end both;
 }
 
-.examples li + li {
-  animation-delay: 95ms;
+@keyframes revealLetter {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .actionLabel {

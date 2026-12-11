@@ -37,6 +37,43 @@ function keepTargetInView(target: Element) {
   }
 }
 
+const textSegmenter = typeof Intl.Segmenter === "function"
+  ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+  : undefined;
+
+function tourCharacters(text: string) {
+  return textSegmenter
+    ? Array.from(textSegmenter.segment(text), ({ segment }) => segment)
+    : Array.from(text);
+}
+
+function TypewriterText({
+  text,
+  characters,
+  offset = 0
+}: {
+  text: string;
+  characters: string[];
+  offset?: number;
+}) {
+  return (
+    <>
+      <span className={styles.readerText}>{text}</span>
+      <span aria-hidden="true">
+        {characters.map((character, index) => (
+          <span
+            key={index}
+            className={styles.letter}
+            style={{ animationDelay: `${70 + (offset + index) * 16}ms` }}
+          >
+            {character}
+          </span>
+        ))}
+      </span>
+    </>
+  );
+}
+
 export function ScreenTour({
   speaker,
   step,
@@ -60,6 +97,8 @@ export function ScreenTour({
     current: step.sprite
   });
   const spriteLayers = [...new Set([sprites.previous, sprites.current, step.sprite])];
+  const dialogueCharacters = tourCharacters(step.text);
+  let nextTextOffset = dialogueCharacters.length;
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -253,10 +292,21 @@ export function ScreenTour({
               </div>
               <button type="button" className={styles.skip} disabled={isClosing} onClick={() => setIsClosing(true)}>Skip tour</button>
             </header>
-            <p id={descriptionId} className={styles.dialogue} key={`dialogue-${stepIndex}`}>{step.text}</p>
+            <p id={descriptionId} className={styles.dialogue} key={`dialogue-${stepIndex}`}>
+              <TypewriterText text={step.text} characters={dialogueCharacters} />
+            </p>
             {step.examples?.length ? (
               <ul className={styles.examples} key={`examples-${stepIndex}`}>
-                {step.examples.map((example) => <li key={example}><code>{example}</code></li>)}
+                {step.examples.map((example) => {
+                  const characters = tourCharacters(example);
+                  const offset = nextTextOffset;
+                  nextTextOffset += characters.length;
+                  return (
+                    <li key={example}>
+                      <code><TypewriterText text={example} characters={characters} offset={offset} /></code>
+                    </li>
+                  );
+                })}
               </ul>
             ) : null}
             <footer className={styles.actions}>
