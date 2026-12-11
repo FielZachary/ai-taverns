@@ -1,6 +1,8 @@
 .tour {
   --tour-gold: #e9c27a;
   --tour-ink: #f9eedb;
+  --tour-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tour-move: 340ms var(--tour-ease);
   position: fixed;
   inset: 0;
   width: 100%;
@@ -15,6 +17,14 @@
   color: var(--tour-ink);
 }
 
+.tour[open] {
+  animation: tourIn 240ms ease-out both;
+}
+
+.tour[data-closing] {
+  animation: tourOut 190ms ease-in both;
+}
+
 .tour::backdrop {
   background: transparent;
 }
@@ -25,29 +35,54 @@
   background: rgb(11 7 5 / 58%);
 }
 
+.shade,
+.spotlight {
+  opacity: 0;
+}
+
+.shade {
+  transition: opacity 180ms ease;
+}
+
+.shade[data-visible="true"],
+.spotlight[data-visible="true"] {
+  opacity: 1;
+}
+
 .spotlight {
   position: absolute;
   border: 2px solid var(--tour-gold);
   border-radius: 12px;
   box-shadow: 0 0 0 200vmax rgb(11 7 5 / 58%), 0 0 14px rgb(233 194 122 / 24%);
+  transition:
+    top var(--tour-move),
+    left var(--tour-move),
+    width var(--tour-move),
+    height var(--tour-move),
+    opacity 180ms ease;
 }
 
 .panel {
   position: absolute;
-  top: 16px;
-  left: 16px;
+  visibility: hidden;
   width: min(540px, calc(100% - 32px));
   border: 1px solid #a98553;
   border-radius: 12px;
   background: linear-gradient(125deg, #392618, #20150f 65%);
   box-shadow: 0 12px 40px rgb(0 0 0 / 55%), inset 0 0 0 3px rgb(233 194 122 / 7%);
   z-index: 1;
+  transition: top var(--tour-move), left var(--tour-move);
+}
+
+.panel[data-positioned] {
+  visibility: visible;
 }
 
 .scrollPanel {
-  max-height: var(--tour-panel-height, calc(100dvh - 32px));
+  height: var(--tour-panel-height, auto);
   overflow: auto;
   overscroll-behavior: contain;
+  transition: height var(--tour-move);
 }
 
 .content {
@@ -65,12 +100,65 @@
   object-position: bottom;
   aspect-ratio: 1;
   filter: drop-shadow(0 5px 12px rgb(0 0 0 / 65%));
-  animation: reveal 140ms ease-out;
+  opacity: 0;
+  transition: max-height var(--tour-move);
 }
 
-@keyframes reveal {
-  from { opacity: 0.55; }
+.sprite[data-pose="current"] {
+  z-index: 1;
+  opacity: 1;
+  animation: poseIn 260ms var(--tour-ease) both;
+}
+
+.sprite[data-pose="previous"] {
+  animation: poseOut 260ms ease-out both;
+}
+
+@keyframes poseIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes poseOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes tourIn {
+  from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@keyframes tourOut {
+  to { opacity: 0; }
+}
+
+@keyframes copyIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.stepTitle,
+.dialogue,
+.examples li,
+.actionLabel {
+  animation: copyIn 250ms var(--tour-ease) both;
+}
+
+.dialogue {
+  animation-delay: 35ms;
+}
+
+.examples li {
+  animation-delay: 65ms;
+}
+
+.examples li + li {
+  animation-delay: 95ms;
+}
+
+.actionLabel {
+  display: inline-block;
 }
 
 .header {
@@ -145,6 +233,13 @@
   font: inherit;
   font-size: 0.82rem;
   cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease,
+    opacity 180ms ease,
+    transform 180ms var(--tour-ease);
 }
 
 .tour button:disabled {
@@ -175,6 +270,24 @@
   white-space: nowrap;
 }
 
+@media (hover: hover) {
+  .tour button:enabled:hover {
+    background-color: #4a3020;
+    border-color: var(--tour-gold);
+    transform: translateY(-2px);
+  }
+
+  .tour .next:enabled:hover {
+    background-color: #ffdc97;
+    box-shadow: 0 3px 14px rgb(233 194 122 / 28%);
+  }
+}
+
+.tour button:enabled:active {
+  transform: translateY(1px) scale(0.97);
+  transition-duration: 95ms;
+}
+
 @media (max-width: 720px) {
   .content {
     padding: 12px;
@@ -198,7 +311,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sprite {
-    animation: none;
+  .tour,
+  .tour *,
+  .tour *::before,
+  .tour *::after {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
   }
 }

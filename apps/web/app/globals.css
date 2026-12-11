@@ -7831,7 +7831,34 @@ h6 {
   }
 
   [data-tour-active] .chat-sidebar {
-    transition: none;
+    /* Keep the sidebar targets in place while the drawer fades. */
+    transform: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 220ms ease, visibility 0s linear 220ms;
+  }
+
+  [data-tour-active] .chat-sidebar.mobile-open {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  [data-tour-active] .mobile-sidebar-backdrop {
+    animation: tour-drawer-backdrop-in 220ms ease both;
+  }
+
+  @keyframes tour-drawer-backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-tour-active] .chat-sidebar,
+    [data-tour-active] .mobile-sidebar-backdrop {
+      transition: none;
+      animation: none;
+    }
   }
 
   .chat-sidebar-header {

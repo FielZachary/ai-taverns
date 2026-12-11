@@ -50,10 +50,16 @@ export function ScreenTour({
   const panelRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
+  const nextSpriteRef = useRef<HTMLImageElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
   const descriptionId = useId();
   const [hasTarget, setHasTarget] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const [sprites, setSprites] = useState<{ current: string; previous?: string }>({
+    current: step.sprite
+  });
+  const spriteLayers = [...new Set([sprites.previous, sprites.current, step.sprite])];
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -64,6 +70,30 @@ export function ScreenTour({
   useLayoutEffect(() => {
     titleRef.current?.focus({ preventScroll: true });
   }, [stepIndex]);
+
+  useLayoutEffect(() => {
+    if (nextSpriteRef.current?.naturalWidth) {
+      setSprites((current) => current.current === step.sprite
+        ? current
+        : { current: step.sprite, previous: current.current });
+    }
+  }, [step.sprite]);
+
+  useLayoutEffect(() => {
+    if (!isClosing) return;
+
+    const animations = dialogRef.current?.getAnimations?.() ?? [];
+    if (animations.length === 0) {
+      onClose();
+      return;
+    }
+
+    let active = true;
+    void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+      if (active) onClose();
+    });
+    return () => { active = false; };
+  }, [isClosing, onClose]);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -105,7 +135,7 @@ export function ScreenTour({
       setHasTarget(visible);
 
       const panelWidth = panel.offsetWidth;
-      const desiredHeight = content.scrollHeight;
+      const desiredHeight = content.scrollHeight + 2;
       let x = (width - panelWidth) / 2;
       let y = Math.max(gutter, height - desiredHeight - 36);
       let maxHeight = Math.max(0, height - gutter * 2);
@@ -136,9 +166,14 @@ export function ScreenTour({
         }
       }
 
-      panel.style.setProperty("--tour-panel-height", `${maxHeight}px`);
+      const panelHeight = Math.min(desiredHeight, maxHeight);
+      panel.style.setProperty("--tour-panel-height", `${Math.max(0, panelHeight - 2)}px`);
       panel.style.left = `${Math.max(gutter, Math.min(x, width - panelWidth - gutter))}px`;
-      panel.style.top = `${Math.max(gutter, Math.min(y, height - Math.min(desiredHeight, maxHeight) - gutter))}px`;
+      panel.style.top = `${Math.max(gutter, Math.min(y, height - panelHeight - gutter))}px`;
+      if (!panel.hasAttribute("data-positioned")) {
+        panel.dataset.positioned = "";
+        titleRef.current?.focus({ preventScroll: true });
+      }
     }
 
     function schedulePosition() {
@@ -146,17 +181,21 @@ export function ScreenTour({
       frame = window.requestAnimationFrame(position);
     }
 
+    function onHostTransitionEnd(event: Event) {
+      if (event.target instanceof Node && !dialog?.contains(event.target)) schedulePosition();
+    }
+
     const observer = new ResizeObserver(schedulePosition);
     observer.observe(dialog);
     observer.observe(content);
     schedulePosition();
     window.addEventListener("scroll", schedulePosition, true);
-    window.addEventListener("transitionend", schedulePosition, true);
+    window.addEventListener("transitionend", onHostTransitionEnd, true);
     return () => {
       observer.disconnect();
       window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedulePosition, true);
-      window.removeEventListener("transitionend", schedulePosition, true);
+      window.removeEventListener("transitionend", onHostTransitionEnd, true);
     };
   }, [step, targetRoot]);
 
@@ -166,46 +205,71 @@ export function ScreenTour({
       aria-describedby={descriptionId}
       ref={dialogRef}
       className={styles.tour}
+      data-closing={isClosing || undefined}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        setIsClosing(true);
       }}
     >
+      <div className={styles.shade} data-visible={!hasTarget} aria-hidden="true" />
       <div
         ref={spotlightRef}
-        className={hasTarget ? styles.spotlight : styles.shade}
+        className={styles.spotlight}
+        data-visible={hasTarget}
         aria-hidden="true"
       />
       <div ref={panelRef} className={styles.panel}>
-        {/* The transparent sprite is decorative and swaps independently of the copy. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={step.sprite} src={step.sprite} alt="" className={styles.sprite} />
+        {spriteLayers.map((src) => src && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={src}
+            ref={src === step.sprite ? nextSpriteRef : undefined}
+            src={src}
+            alt=""
+            className={styles.sprite}
+            data-pose={src === sprites.current ? "current" : src === step.sprite ? "waiting" : "previous"}
+            onLoad={() => {
+              if (src === step.sprite) {
+                setSprites((current) => current.current === src
+                  ? current
+                  : { current: src, previous: current.current });
+              }
+            }}
+            onAnimationEnd={() => {
+              setSprites((current) => current.previous === src && src !== step.sprite
+                ? { current: current.current }
+                : current);
+            }}
+          />
+        ))}
         <div className={styles.scrollPanel}>
           <div className={styles.content} ref={contentRef}>
             <header className={styles.header}>
-              <div>
+              <div className={styles.stepTitle} key={stepIndex}>
                 <p className={styles.speaker}>{speaker}</p>
                 <h2 id={titleId} ref={titleRef} tabIndex={-1}>
                   {step.title} <span>{stepIndex + 1} of {stepCount}</span>
                 </h2>
               </div>
-              <button type="button" className={styles.skip} onClick={onClose}>Skip tour</button>
+              <button type="button" className={styles.skip} disabled={isClosing} onClick={() => setIsClosing(true)}>Skip tour</button>
             </header>
-            <p id={descriptionId} className={styles.dialogue}>{step.text}</p>
+            <p id={descriptionId} className={styles.dialogue} key={`dialogue-${stepIndex}`}>{step.text}</p>
             {step.examples?.length ? (
-              <ul className={styles.examples}>
+              <ul className={styles.examples} key={`examples-${stepIndex}`}>
                 {step.examples.map((example) => <li key={example}><code>{example}</code></li>)}
               </ul>
             ) : null}
             <footer className={styles.actions}>
-              <button type="button" disabled={stepIndex === 0} onClick={() => onNavigate(stepIndex - 1)}>
+              <button type="button" disabled={stepIndex === 0 || isClosing} onClick={() => onNavigate(stepIndex - 1)}>
                 Back
               </button>
               {stepIndex + 1 === stepCount ? (
-                <button type="button" className={styles.next} onClick={onClose}>Done</button>
+                <button type="button" className={styles.next} disabled={isClosing} onClick={() => setIsClosing(true)}>
+                  <span className={styles.actionLabel}>Done</span>
+                </button>
               ) : (
-                <button type="button" className={styles.next} onClick={() => onNavigate(stepIndex + 1)}>
-                  Next
+                <button type="button" className={styles.next} disabled={isClosing} onClick={() => onNavigate(stepIndex + 1)}>
+                  <span className={styles.actionLabel}>Next</span>
                 </button>
               )}
             </footer>
