@@ -19,9 +19,8 @@ export function dwarfSprite(pose: (typeof dwarfPoses)[number]) {
 export const playScreenTour: readonly ScreenTourStep[] = [
   {
     title: "Story log",
-    target: "story-log",
-    placement: "below",
-    highlightHeight: 150,
+    target: "game-screen",
+    placement: "inside",
     sprite: dwarfSprite("02-small-toast"),
     text: "Greetings friend! This is where you'll find yer' chat history with the dungeon master and where all the fun happens aye?"
   },

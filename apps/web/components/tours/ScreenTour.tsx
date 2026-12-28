@@ -9,7 +9,7 @@ export type ScreenTourStep = {
   examples?: readonly string[];
   sprite: string;
   target: string;
-  placement: "above" | "below" | "right";
+  placement: "above" | "below" | "right" | "inside";
   group?: string;
   highlightHeight?: number;
 };
@@ -173,7 +173,8 @@ export function ScreenTour({
     function position() {
       if (!dialog || !panel || !content || !spotlight) return;
 
-      const currentTarget = targetRoot.current?.querySelector(selector) ?? null;
+      const root = targetRoot.current;
+      const currentTarget = root?.matches(selector) ? root : root?.querySelector(selector) ?? null;
       if (currentTarget !== target) {
         if (target) observer.unobserve(target);
         target = currentTarget;
@@ -212,7 +213,13 @@ export function ScreenTour({
 
         const above = top - gap - gutter;
         const below = height - bottom - gap - gutter;
-        if (step.placement === "right" && width - right >= panelWidth + gap + gutter) {
+        if (step.placement === "inside") {
+          x = (left + right - panelWidth) / 2;
+          maxHeight = Math.max(0, bottom - top - gap * 2);
+          const panelHeight = Math.min(desiredHeight, maxHeight);
+          const lowerCenter = top + (bottom - top) * 0.7;
+          y = Math.max(top + gap, Math.min(lowerCenter - panelHeight / 2, bottom - gap - panelHeight));
+        } else if (step.placement === "right" && width - right >= panelWidth + gap + gutter) {
           x = right + gap;
           y = (top + bottom - desiredHeight) / 2;
         } else {
