@@ -23,14 +23,14 @@ export const playScreenTour: readonly ScreenTourStep[] = [
     placement: "below",
     highlightHeight: 150,
     sprite: dwarfSprite("02-small-toast"),
-    text: "Come on in. See the story up here? This is where the Dungeon Master tells you what’s happening and what comes of the choices you make."
+    text: "Greetings friend! This is where you'll find yer' chat history with the dungeon master and where all the fun happens aye?"
   },
   {
     title: "Chatbox and Send",
     target: "chatbox",
     placement: "above",
     sprite: dwarfSprite("07-confident"),
-    text: "Your turn? Tell the DM what your character does right here. Put anything they say in quotes, then tap the send arrow.",
+    text: "Yer turn, friend! Tell the Dungeon Master what your character does right down here. If they’ve got something to say, put it in quotes and hit that little arrow.",
     examples: ['I lean on the bar. "Got a room for the night?"']
   },
   {
@@ -38,7 +38,7 @@ export const playScreenTour: readonly ScreenTourStep[] = [
     target: "chatbox",
     placement: "above",
     sprite: dwarfSprite("03-thoughtful"),
-    text: "Need to ask the DM something as yourself? Start with OOC: or DM: so they know you’re speaking out of character.",
+    text: "Got a question of yer own? Start with OOC: or DM: and ask away. That lets the Dungeon Master know it’s you talkin’ out of character.",
     examples: ["OOC: How does a Perception check work?", "DM: Can you remind me what I saw upstairs?"]
   },
   {
@@ -46,7 +46,7 @@ export const playScreenTour: readonly ScreenTourStep[] = [
     target: "dice",
     placement: "above",
     sprite: dwarfSprite("07-confident"),
-    text: "If the DM asks you to roll, that Dice button is where you’ll find your dice. Here’s hoping they’re kind to you."
+    text: "When the Dungeon Master asks for a roll, give that Dice button a tap. Then we’ll see if luck’s on yer side, aye?"
   },
   {
     title: "Player Resources",
@@ -54,7 +54,7 @@ export const playScreenTour: readonly ScreenTourStep[] = [
     placement: "right",
     group: "adventures",
     sprite: dwarfSprite("01-idle-resting"),
-    text: "Forgot what’s in your pack or how a spell works? Look in Player Resources. Your character sheet, combat cheat sheet, NPC cards, and lore are here too."
+    text: "Can’t remember what’s in yer pack? Take a peek in Player Resources. Yer character sheet, spells, and combat cheat sheet are there too, along with the lore and a few notes on the folks you’ve met."
   },
   {
     title: "Customize Prompt",
@@ -62,7 +62,7 @@ export const playScreenTour: readonly ScreenTourStep[] = [
     placement: "right",
     group: "adventures",
     sprite: dwarfSprite("03-thoughtful"),
-    text: "If it’s your campaign, you can tell the narrator how you’d like it to run the game here. Feel free to leave it as is and get straight to the adventure."
+    text: "Well, I'll be honest, there might be a chance that our prompts aren't to yer liking so we made this! In here you can tell the Dungeon Master how you'd like to run the game. You’re welcome to fiddle with it later. There’s an adventure waitin’ for you now."
   },
   {
     title: "Chat w/ Developer",
@@ -70,6 +70,6 @@ export const playScreenTour: readonly ScreenTourStep[] = [
     placement: "right",
     group: "adventures",
     sprite: dwarfSprite("05-laughing"),
-    text: "If something breaks or you’ve got an idea for the game, you can send the developer a note from here. That’s the tour. Your adventure’s waiting."
+    text: "Something broken, or got an idea for the game? Send the developer a note right here. And that’s the lot, friend. Let’s see what trouble you get into, aye?"
   }
 ];
