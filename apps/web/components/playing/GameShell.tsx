@@ -2554,7 +2554,7 @@ export function GameShell({
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
 
-      <section className="play-table" aria-label="AI Dungeons and Dragons table" data-tour-target="game-screen">
+      <section className="play-table" aria-label="AI Dungeons and Dragons table">
         <div className="table-grid session-panel-collapsed">
           <button
             className="mobile-sidebar-toggle"

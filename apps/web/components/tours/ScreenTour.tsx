@@ -173,8 +173,7 @@ export function ScreenTour({
     function position() {
       if (!dialog || !panel || !content || !spotlight) return;
 
-      const root = targetRoot.current;
-      const currentTarget = root?.matches(selector) ? root : root?.querySelector(selector) ?? null;
+      const currentTarget = targetRoot.current?.querySelector(selector) ?? null;
       if (currentTarget !== target) {
         if (target) observer.unobserve(target);
         target = currentTarget;
@@ -186,12 +185,13 @@ export function ScreenTour({
 
       const { clientWidth: width, clientHeight: height } = dialog;
       const rect = target?.getBoundingClientRect();
-      const left = Math.max(4, (rect?.left ?? 0) - 5);
-      const right = Math.min(width - 4, (rect?.right ?? 0) + 5);
-      const top = Math.max(4, (rect?.top ?? 0) - 5);
+      const padding = step.placement === "inside" ? 0 : 5;
+      const left = Math.max(4, (rect?.left ?? 0) - padding);
+      const right = Math.min(width - 4, (rect?.right ?? 0) + padding);
+      const top = Math.max(4, (rect?.top ?? 0) - padding);
       const bottom = Math.min(
         height - 4,
-        (rect?.bottom ?? 0) + 5,
+        (rect?.bottom ?? 0) + padding,
         top + (step.highlightHeight ?? height)
       );
       const visible = Boolean(rect?.width && rect.height && right > left && bottom > top);

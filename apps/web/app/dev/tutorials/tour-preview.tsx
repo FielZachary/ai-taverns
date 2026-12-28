@@ -74,7 +74,7 @@ export function TourPreviewStage({
   const drawerOpen = drawerRequested || tourStep?.group === "adventures";
 
   return (
-    <main className={styles.stage} ref={root} data-tour-target="game-screen" data-tour-active={Boolean(tourStep) || undefined}>
+    <main className={styles.stage} ref={root} data-tour-active={Boolean(tourStep) || undefined}>
       <button
         className="mobile-sidebar-toggle"
         type="button"
