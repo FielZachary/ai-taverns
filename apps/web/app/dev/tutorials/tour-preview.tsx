@@ -185,8 +185,20 @@ export function TourPreviewStage({
           onClose={() => setIndex(undefined)}
         />
       ) : null}
-      <MessageWheel open={wheelOpen} onClose={() => setWheelOpen(false)} onAward={setBalance} />
-      <MessageGrant open={grantOpen} onClose={() => setGrantOpen(false)} {...sampleGrant} />
+      <MessageGrant
+        open={grantOpen}
+        onClose={() => setGrantOpen(false)}
+        onContinue={() => {
+          setGrantOpen(false);
+          setWheelOpen(true);
+        }}
+        {...sampleGrant}
+      />
+      <MessageWheel
+        open={wheelOpen}
+        onClose={() => setWheelOpen(false)}
+        onAward={(amount) => setBalance((current) => current + amount)}
+      />
     </main>
   );
 }

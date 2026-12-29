@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { Gift } from "lucide-react";
 import styles from "./tour-preview.module.css";
 
 export function MessageGrant({
   open,
   previous,
   added,
-  onClose
+  onClose,
+  onContinue
 }: {
   open: boolean;
   previous: number;
   added: number;
   onClose: () => void;
+  onContinue: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
@@ -36,7 +37,6 @@ export function MessageGrant({
         onClose();
       }}
     >
-      <div className={styles.grantSeal} aria-hidden="true"><Gift size={28} strokeWidth={1.5} /></div>
       <h2 id={title}>Hail, Traveller!</h2>
       <p id={description}>You have gained <strong>{added} free messages.</strong></p>
       <dl className={styles.grantBalance}>
@@ -47,7 +47,7 @@ export function MessageGrant({
       <p className={styles.grantDetails}>
         Unused messages stay in your balance. Come back in two hours for another {added}.
       </p>
-      <button className={styles.spinButton} type="button" onClick={onClose}>Continue to adventure</button>
+      <button className={styles.spinButton} type="button" onClick={onContinue}>Continue to wheel</button>
     </dialog>
   );
 }
