@@ -4,20 +4,38 @@ import { useRef, useState } from "react";
 import { Menu, Send } from "lucide-react";
 import type { GameMessage } from "@/lib/game-types";
 import { MessageLog } from "@/components/playing/MessageLog";
-import { ScreenTour } from "@/components/tours/ScreenTour";
+import { ScreenTour, type ScreenTourStep } from "@/components/tours/ScreenTour";
 import { dwarfPoses, dwarfSprite, playScreenTour } from "@/components/tours/play-screen-tour";
-import { MessageWheel } from "./message-wheel";
+import { MessageGrant } from "./message-grant";
+import { MessageWheel, MessageWheelGraphic } from "./message-wheel";
 import styles from "./tour-preview.module.css";
 
-const messageAllowanceStep = {
+const messageAllowanceStep: ScreenTourStep = {
   title: "Free Messages",
   target: "free-messages",
   placement: "above",
   sprite: dwarfSprite("02-small-toast"),
   text: "Ye start with 25 free messages. Come back after two hours and we’ll add 25 more. Anything ye haven’t used stays in yer balance. Run out before then? Give the wheel a spin for a few more."
-} as const;
+};
 
-const previewSteps = [...playScreenTour.slice(0, 2), messageAllowanceStep, ...playScreenTour.slice(2)];
+const wheelStep: ScreenTourStep = {
+  title: "Bonus Wheel",
+  target: "bonus-wheel",
+  placement: "below",
+  sprite: dwarfSprite("05-laughing"),
+  text: "Down to zero? Give this wheel a spin. Any messages ye win stay in yer balance. The next 25 stack on top when ye come back after two hours. If ye’ve got 7 left, that makes 32."
+};
+
+const developerChatStep = playScreenTour[playScreenTour.length - 1];
+const previewSteps = [
+  ...playScreenTour.slice(0, 2),
+  messageAllowanceStep,
+  ...playScreenTour.slice(2, -1),
+  { ...developerChatStep, text: "Something broken, or got an idea for the game? Send the developer a note right here." },
+  wheelStep
+];
+type PreviewMode = "tour" | "wheel" | "grant";
+const sampleGrant = { previous: 7, added: 25 };
 
 const sampleMessages: GameMessage[] = [{
   id: "preview-opening",
@@ -31,9 +49,9 @@ export function TourPreview() {
   const [pose, setPose] = useState("");
   const [viewport, setViewport] = useState("desktop");
   const [reset, setReset] = useState(0);
-  const [wheelPreview, setWheelPreview] = useState(false);
+  const [mode, setMode] = useState<PreviewMode>("tour");
   const params = new URLSearchParams({ frame: "1", step: String(step), pose });
-  if (wheelPreview) params.set("wheel", "1");
+  if (mode !== "tour") params.set(mode, "1");
 
   return (
     <main className={styles.preview}>
@@ -41,11 +59,11 @@ export function TourPreview() {
         <h1>Play screen tour</h1>
         <label>
           Step
-          <select aria-label="Step" value={wheelPreview ? "" : step} onChange={(event) => {
+          <select aria-label="Step" value={mode === "tour" ? step : ""} onChange={(event) => {
             setStep(Number(event.target.value));
-            setWheelPreview(false);
+            setMode("tour");
           }}>
-            {wheelPreview ? <option value="" disabled>Wheel preview</option> : null}
+            {mode !== "tour" ? <option value="" disabled>{mode === "grant" ? "Grant preview" : "Wheel preview"}</option> : null}
             {previewSteps.map((item, index) => <option key={item.title} value={index}>{index + 1}. {item.title}</option>)}
           </select>
         </label>
@@ -63,10 +81,13 @@ export function TourPreview() {
             <option value="mobile">Mobile</option>
           </select>
         </label>
-        <button type="button" onClick={() => { setWheelPreview(true); setReset(reset + 1); }}>
+        <button type="button" onClick={() => { setMode("wheel"); setReset(reset + 1); }}>
           Preview wheel
         </button>
-        <button type="button" onClick={() => { setStep(0); setPose(""); setWheelPreview(false); setReset(reset + 1); }}>
+        <button type="button" onClick={() => { setMode("grant"); setReset(reset + 1); }}>
+          Preview message grant
+        </button>
+        <button type="button" onClick={() => { setStep(0); setPose(""); setMode("tour"); setReset(reset + 1); }}>
           Reset tour
         </button>
       </header>
@@ -82,17 +103,22 @@ export function TourPreview() {
 
 export function TourPreviewStage({
   initialStep,
+  mode,
   pose
 }: {
-  initialStep?: number;
+  initialStep: number;
+  mode: PreviewMode;
   pose?: (typeof dwarfPoses)[number];
 }) {
   const root = useRef<HTMLElement>(null);
   const [index, setIndex] = useState<number | undefined>(
-    initialStep === undefined || initialStep < previewSteps.length ? initialStep : 0
+    mode === "tour" ? (initialStep < previewSteps.length ? initialStep : 0) : undefined
   );
-  const [balance, setBalance] = useState(initialStep === undefined ? 0 : 25);
-  const [wheelOpen, setWheelOpen] = useState(initialStep === undefined);
+  const [balance, setBalance] = useState(
+    mode === "grant" ? sampleGrant.previous + sampleGrant.added : mode === "wheel" ? 0 : 25
+  );
+  const [wheelOpen, setWheelOpen] = useState(mode === "wheel");
+  const [grantOpen, setGrantOpen] = useState(mode === "grant");
   const [drawerRequested, setDrawerRequested] = useState(false);
   const tourStep = index === undefined ? undefined : previewSteps[index];
   const drawerOpen = drawerRequested || Boolean(tourStep && "group" in tourStep && tourStep.group === "adventures");
@@ -127,7 +153,7 @@ export function TourPreviewStage({
           <div className="turn-action-bar">
             <div className={styles.messageStatusArea}>
               <span className={styles.messageStatus} data-tour-target="free-messages">
-                {balance} messages remaining, new messages available in 1h 39m
+                {balance} messages remaining, new messages available in {mode === "grant" ? "2h" : "1h 39m"}
               </span>
               {balance === 0 ? (
                 <button className={styles.openWheel} type="button" onClick={() => setWheelOpen(true)}>
@@ -143,6 +169,11 @@ export function TourPreviewStage({
           </div>
         </form>
       </section>
+      {tourStep?.target === wheelStep.target ? (
+        <div className={styles.tourWheel} data-tour-target="bonus-wheel">
+          <MessageWheelGraphic />
+        </div>
+      ) : null}
       {tourStep && index !== undefined ? (
         <ScreenTour
           speaker="Tavern Guide"
@@ -155,6 +186,7 @@ export function TourPreviewStage({
         />
       ) : null}
       <MessageWheel open={wheelOpen} onClose={() => setWheelOpen(false)} onAward={setBalance} />
+      <MessageGrant open={grantOpen} onClose={() => setGrantOpen(false)} {...sampleGrant} />
     </main>
   );
 }

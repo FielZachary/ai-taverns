@@ -7,6 +7,18 @@ import styles from "./tour-preview.module.css";
 const prizes = [5, 10, 15, 25];
 const spinDuration = 2200;
 
+export function MessageWheelGraphic({ rotation = 0 }: { rotation?: number }) {
+  return (
+    <div className={styles.wheelStage} aria-hidden="true">
+      <div className={styles.wheelPointer} />
+      <div className={styles.wheelDisc} style={{ transform: `rotate(${rotation}deg)` }}>
+        {prizes.map((prize) => <span key={prize}>+{prize}</span>)}
+        <div className={styles.wheelHub}>✦</div>
+      </div>
+    </div>
+  );
+}
+
 export function MessageWheel({
   open,
   onClose,
@@ -60,13 +72,7 @@ export function MessageWheel({
       </button>
       <h2 id={title}>Spin for extra messages</h2>
       <p id={description}>One free spin. Any messages you win stay in your balance.</p>
-      <div className={styles.wheelStage} aria-hidden="true">
-        <div className={styles.wheelPointer} />
-        <div className={styles.wheelDisc} style={{ transform: `rotate(${rotation}deg)` }}>
-          {prizes.map((prize) => <span key={prize}>+{prize}</span>)}
-          <div className={styles.wheelHub}>✦</div>
-        </div>
-      </div>
+      <MessageWheelGraphic rotation={rotation} />
       <p className={styles.wheelResult} role="status">
         {reward ? `+${reward} messages added to your balance` : rotation ? "Spinning…" : ""}
       </p>
