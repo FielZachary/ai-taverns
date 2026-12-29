@@ -31,9 +31,10 @@ const previewSteps = [
   ...playScreenTour.slice(0, 2),
   messageAllowanceStep,
   ...playScreenTour.slice(2, -1),
-  { ...developerChatStep, text: "Something broken, or got an idea for the game? Send the developer a note right here." },
+  { ...developerChatStep, text: "Something broken, or got an idea for the game? Send the developer a note right here. Then I’ll show ye what it looks like when free messages land in yer balance." },
   wheelStep
 ];
+const wheelStepIndex = previewSteps.length - 1;
 type PreviewMode = "tour" | "wheel" | "grant";
 const sampleGrant = { previous: 7, added: 25 };
 
@@ -119,9 +120,25 @@ export function TourPreviewStage({
   );
   const [wheelOpen, setWheelOpen] = useState(mode === "wheel");
   const [grantOpen, setGrantOpen] = useState(mode === "grant");
+  const [grantShownInTour, setGrantShownInTour] = useState(false);
   const [drawerRequested, setDrawerRequested] = useState(false);
-  const tourStep = index === undefined ? undefined : previewSteps[index];
+  const tourStep = index === undefined || grantOpen ? undefined : previewSteps[index];
   const drawerOpen = drawerRequested || Boolean(tourStep && "group" in tourStep && tourStep.group === "adventures");
+
+  function navigateTour(nextIndex: number) {
+    if (nextIndex === wheelStepIndex) {
+      setBalance(sampleGrant.previous + sampleGrant.added);
+      setGrantShownInTour(true);
+      setGrantOpen(true);
+      return;
+    }
+    setIndex(nextIndex);
+  }
+
+  function dismissGrant() {
+    setGrantOpen(false);
+    if (mode === "tour") setIndex(wheelStepIndex);
+  }
 
   return (
     <main className={styles.stage} ref={root} data-tour-active={Boolean(tourStep) || undefined}>
@@ -153,7 +170,7 @@ export function TourPreviewStage({
           <div className="turn-action-bar">
             <div className={styles.messageStatusArea}>
               <span className={styles.messageStatus} data-tour-target="free-messages">
-                {balance} messages remaining, new messages available in {mode === "grant" ? "2h" : "1h 39m"}
+                {balance} messages remaining, new messages available in {mode === "grant" || grantShownInTour ? "2h" : "1h 39m"}
               </span>
               {balance === 0 ? (
                 <button className={styles.openWheel} type="button" onClick={() => setWheelOpen(true)}>
@@ -181,16 +198,16 @@ export function TourPreviewStage({
           stepIndex={index}
           stepCount={previewSteps.length}
           targetRoot={root}
-          onNavigate={setIndex}
+          onNavigate={navigateTour}
           onClose={() => setIndex(undefined)}
         />
       ) : null}
       <MessageGrant
         open={grantOpen}
-        onClose={() => setGrantOpen(false)}
+        onClose={dismissGrant}
         onContinue={() => {
-          setGrantOpen(false);
-          setWheelOpen(true);
+          dismissGrant();
+          if (mode === "grant") setWheelOpen(true);
         }}
         {...sampleGrant}
       />
