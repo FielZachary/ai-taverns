@@ -6,7 +6,18 @@ import type { GameMessage } from "@/lib/game-types";
 import { MessageLog } from "@/components/playing/MessageLog";
 import { ScreenTour } from "@/components/tours/ScreenTour";
 import { dwarfPoses, dwarfSprite, playScreenTour } from "@/components/tours/play-screen-tour";
+import { MessageWheel } from "./message-wheel";
 import styles from "./tour-preview.module.css";
+
+const messageAllowanceStep = {
+  title: "Free Messages",
+  target: "free-messages",
+  placement: "above",
+  sprite: dwarfSprite("02-small-toast"),
+  text: "Ye start with 25 free messages. Come back after two hours and we’ll add 25 more. Anything ye haven’t used stays in yer balance. Run out before then? Give the wheel a spin for a few more."
+} as const;
+
+const previewSteps = [...playScreenTour.slice(0, 2), messageAllowanceStep, ...playScreenTour.slice(2)];
 
 const sampleMessages: GameMessage[] = [{
   id: "preview-opening",
@@ -20,7 +31,9 @@ export function TourPreview() {
   const [pose, setPose] = useState("");
   const [viewport, setViewport] = useState("desktop");
   const [reset, setReset] = useState(0);
+  const [wheelPreview, setWheelPreview] = useState(false);
   const params = new URLSearchParams({ frame: "1", step: String(step), pose });
+  if (wheelPreview) params.set("wheel", "1");
 
   return (
     <main className={styles.preview}>
@@ -28,8 +41,12 @@ export function TourPreview() {
         <h1>Play screen tour</h1>
         <label>
           Step
-          <select aria-label="Step" value={step} onChange={(event) => setStep(Number(event.target.value))}>
-            {playScreenTour.map((item, index) => <option key={item.title} value={index}>{index + 1}. {item.title}</option>)}
+          <select aria-label="Step" value={wheelPreview ? "" : step} onChange={(event) => {
+            setStep(Number(event.target.value));
+            setWheelPreview(false);
+          }}>
+            {wheelPreview ? <option value="" disabled>Wheel preview</option> : null}
+            {previewSteps.map((item, index) => <option key={item.title} value={index}>{index + 1}. {item.title}</option>)}
           </select>
         </label>
         <label>
@@ -46,7 +63,10 @@ export function TourPreview() {
             <option value="mobile">Mobile</option>
           </select>
         </label>
-        <button type="button" onClick={() => { setStep(0); setPose(""); setReset(reset + 1); }}>
+        <button type="button" onClick={() => { setWheelPreview(true); setReset(reset + 1); }}>
+          Preview wheel
+        </button>
+        <button type="button" onClick={() => { setStep(0); setPose(""); setWheelPreview(false); setReset(reset + 1); }}>
           Reset tour
         </button>
       </header>
@@ -64,14 +84,18 @@ export function TourPreviewStage({
   initialStep,
   pose
 }: {
-  initialStep: number;
+  initialStep?: number;
   pose?: (typeof dwarfPoses)[number];
 }) {
   const root = useRef<HTMLElement>(null);
-  const [index, setIndex] = useState<number | undefined>(initialStep);
+  const [index, setIndex] = useState<number | undefined>(
+    initialStep === undefined || initialStep < previewSteps.length ? initialStep : 0
+  );
+  const [balance, setBalance] = useState(initialStep === undefined ? 0 : 25);
+  const [wheelOpen, setWheelOpen] = useState(initialStep === undefined);
   const [drawerRequested, setDrawerRequested] = useState(false);
-  const tourStep = index === undefined ? undefined : playScreenTour[index];
-  const drawerOpen = drawerRequested || tourStep?.group === "adventures";
+  const tourStep = index === undefined ? undefined : previewSteps[index];
+  const drawerOpen = drawerRequested || Boolean(tourStep && "group" in tourStep && tourStep.group === "adventures");
 
   return (
     <main className={styles.stage} ref={root} data-tour-active={Boolean(tourStep) || undefined}>
@@ -101,6 +125,16 @@ export function TourPreviewStage({
         <MessageLog messages={sampleMessages} isSending={false} />
         <form className="turn-form" onSubmit={(event) => event.preventDefault()}>
           <div className="turn-action-bar">
+            <div className={styles.messageStatusArea}>
+              <span className={styles.messageStatus} data-tour-target="free-messages">
+                {balance} messages remaining, new messages available in 1h 39m
+              </span>
+              {balance === 0 ? (
+                <button className={styles.openWheel} type="button" onClick={() => setWheelOpen(true)}>
+                  Spin for extra messages
+                </button>
+              ) : null}
+            </div>
             <button className="dice-roll-button" type="button" data-tour-target="dice">Dice</button>
           </div>
           <div className="turn-form-input-wrap" data-tour-target="chatbox">
@@ -114,12 +148,13 @@ export function TourPreviewStage({
           speaker="Tavern Guide"
           step={pose ? { ...tourStep, sprite: dwarfSprite(pose) } : tourStep}
           stepIndex={index}
-          stepCount={playScreenTour.length}
+          stepCount={previewSteps.length}
           targetRoot={root}
           onNavigate={setIndex}
           onClose={() => setIndex(undefined)}
         />
       ) : null}
+      <MessageWheel open={wheelOpen} onClose={() => setWheelOpen(false)} onAward={setBalance} />
     </main>
   );
 }
